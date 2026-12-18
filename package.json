@@ -1,0 +1,14 @@
+{
+  "name": "candidate-check",
+  "version": "1.0.0",
+  "description": "Checks candidate details before the HR interview and asks only what is needed",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}

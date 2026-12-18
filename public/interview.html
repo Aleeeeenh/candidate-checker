@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Interview</title>
+<style>
+body{font-family:Arial,sans-serif;font-size:15px;margin:0;background:#f4f4f4;color:#222}
+.top{background:#2c3e50;color:#fff;padding:10px 15px}
+.top span{float:right}
+.box{max-width:650px;margin:15px auto;background:#fff;border:1px solid #ccc}
+#msgs{height:60vh;overflow-y:auto;padding:10px}
+#msgs p{margin:8px 0;padding:7px 10px;border-radius:4px;max-width:80%;word-wrap:break-word}
+#msgs .bot{background:#e8eef4}
+#msgs .candidate{background:#d4edda;margin-left:auto;width:fit-content}
+#msgs .system{color:#777;font-size:13px;text-align:center;max-width:100%;padding:0}
+.bottom{border-top:1px solid #ccc;padding:10px}
+#quick button{margin:0 5px 8px 0}
+form{display:flex;gap:5px}
+input{flex:1;padding:8px;border:1px solid #aaa;font-size:15px}
+button{padding:8px 14px;border:1px solid #888;background:#eee;cursor:pointer;font-size:14px}
+#b{background:#2c3e50;color:#fff;border-color:#2c3e50}
+button:disabled,input:disabled{opacity:.5}
+#note{color:#777;font-size:12px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="top">Candidate Interview <span id="prog"></span></div>
+<div class="box">
+  <div id="msgs"><div id="list"><p class="system">Loading...</p></div></div>
+  <div class="bottom">
+    <div id="quick"></div>
+    <form id="f"><input id="a" autocomplete="off" disabled><button id="b" disabled>Send</button></form>
+    <div id="note">You can close this page and open the same link later.</div>
+  </div>
+</div>
+<script>
+{
+const token = location.pathname.split('/').pop();
+const api = '/api/i/' + token;
+const $ = id => document.getElementById(id);
+let busy = false;
+
+function render(d) {
+  const list = $('list');
+  list.textContent = '';
+  if (d.error) {
+    const p = document.createElement('p'); p.textContent = d.error; list.append(p);
+    $('a').disabled = $('b').disabled = true; $('quick').textContent = ''; $('note').textContent = ''; return;
+  }
+  for (const m of d.messages) {
+    const p = document.createElement('p'); p.className = m.who; p.textContent = m.text; list.append(p);
+  }
+  $('prog').textContent = d.done ? 'Complete' : d.progress || '';
+  const q = $('quick'); q.textContent = '';
+  d.quick.forEach((t, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
+    b.onclick = () => post({ choice: i }); q.append(b);
+  });
+  $('a').disabled = $('b').disabled = !d.input;
+  $('a').placeholder = d.input ? d.placeholder : d.quick.length ? 'Choose an option above' : '';
+  if (d.done) $('note').textContent = 'You can close this page.';
+  $('msgs').scrollTop = $('msgs').scrollHeight;
+  if (d.input) $('a').focus();
+}
+
+async function call(opts) {
+  try {
+    const r = await fetch(api, opts);
+    render(await r.json());
+  } catch {
+    $('note').textContent = 'Network error. Please try again.';
+  }
+}
+async function post(body) {
+  if (busy) return; busy = true;
+  document.querySelectorAll('#quick button').forEach(b => b.disabled = true);
+  $('b').disabled = true;
+  await call({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  busy = false;
+}
+$('f').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('a').value.trim(); if (!v) return;
+  $('a').value = ''; post({ text: v });
+});
+call({});
+}
+</script>
+</body>
+</html>
